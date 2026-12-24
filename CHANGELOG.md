@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.2.2 (2026-12-24)
+
+- The open-backpack key now works when another mod uses the same key. Enigmatic Legacy's spellstone ability is also on K, and the backpack didn't open.
+
 ## 1.2.1 (2026-11-17)
 
 - Fixed the netherite backpack made on Trails & Tales Backport's smithing table (and shift-clicked off Nether Update Backport's) still keeping the diamond backpack's slot counts. It now gets the netherite slots on its first tick in your inventory.

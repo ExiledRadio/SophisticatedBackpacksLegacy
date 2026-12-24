@@ -26,6 +26,7 @@ import com.exiledradio.sbackpackslegacy.upgrades.toolswapper.ToolSwapperFilterCo
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.util.text.TextComponentTranslation;
 import net.minecraftforge.client.settings.KeyConflictContext;
+import net.minecraftforge.client.settings.KeyModifier;
 import net.minecraft.util.ResourceLocation;
 import net.minecraftforge.client.event.ColorHandlerEvent;
 import net.minecraftforge.client.event.ModelBakeEvent;
@@ -35,10 +36,12 @@ import net.minecraftforge.client.event.TextureStitchEvent;
 import net.minecraftforge.client.model.ModelLoader;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.fml.common.gameevent.InputEvent;
 import net.minecraftforge.fml.common.gameevent.TickEvent;
 import net.minecraftforge.fml.common.network.FMLNetworkEvent;
 import net.minecraftforge.fml.relauncher.Side;
 import org.lwjgl.input.Keyboard;
+import org.lwjgl.input.Mouse;
 import com.exiledradio.sbackpackslegacy.backpack.WornBackpack;
 import com.exiledradio.sbackpackslegacy.client.gui.GuiBackpack;
 import com.exiledradio.sbackpackslegacy.common.gui.BackpackContext;
@@ -65,6 +68,7 @@ public final class ClientEvents {
 
     private static final int TINT_CLOTH = 0;
     private static boolean pendingOpenFromInventory;
+    private static boolean openKeyHit;
     @Nullable
     private static GuiScreen openedFromInventory;
     private static final int TINT_BORDER = 1;
@@ -160,14 +164,50 @@ public final class ClientEvents {
             return;
         }
         Minecraft mc = Minecraft.getMinecraft();
+        boolean open = openKeyHit;
+        openKeyHit = false;
         while (OPEN_BACKPACK.isPressed()) {
-            if (mc.player != null && mc.currentScreen == null) {
-                PacketHandler.CHANNEL.sendToServer(new OpenBackpackMessage());
-            }
+            open = true;
+        }
+        if (open && mc.player != null && mc.currentScreen == null) {
+            PacketHandler.CHANNEL.sendToServer(new OpenBackpackMessage());
         }
         while (TOOL_SWAP.isPressed()) {
             sendToolSwapMessage(mc);
         }
+    }
+
+    /**
+     * The game counts a press for only one of the bindings on a key, so with another mod on the same key
+     * (Enigmatic Legacy's spellstone ability is on K too) the backpack might never open. The press itself is
+     * watched here instead.
+     */
+    @SubscribeEvent
+    public static void onKeyInput(InputEvent.KeyInputEvent event) {
+        if (Keyboard.getEventKeyState() && !Keyboard.isRepeatEvent()) {
+            noteOpenKey(Keyboard.getEventKey() == 0 ? Keyboard.getEventCharacter() + 256 : Keyboard.getEventKey());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onMouseInput(InputEvent.MouseInputEvent event) {
+        if (Mouse.getEventButtonState()) {
+            noteOpenKey(Mouse.getEventButton() - 100);
+        }
+    }
+
+    private static void noteOpenKey(int key) {
+        if (!OPEN_BACKPACK.isActiveAndMatches(key)) {
+            return;
+        }
+        // Ctrl+K of another mod is not a press of K.
+        for (KeyBinding other : Minecraft.getMinecraft().gameSettings.keyBindings) {
+            if (other != OPEN_BACKPACK && other.getKeyModifier() != KeyModifier.NONE
+                    && other.getKeyModifier() != OPEN_BACKPACK.getKeyModifier() && other.isActiveAndMatches(key)) {
+                return;
+            }
+        }
+        openKeyHit = true;
     }
 
     /**
