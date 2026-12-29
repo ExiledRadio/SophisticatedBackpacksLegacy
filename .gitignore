@@ -37,3 +37,14 @@ __pycache__/
 
 # Screenshots and mockups for the listing, kept out of the repo
 docs/media/
+
+# Working notes stay off GitHub
+/PLAN.md
+/ARCHITECTURE.md
+*_PLAN.md
+/docs/PLAN.md
+/docs/dev/
+/docs/curseforge/SCREENSHOTS.md
+/docs/curseforge/PHOTOS.md
+/reddit-post.md
+/discord-teaser.md
